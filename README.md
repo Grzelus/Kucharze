@@ -1,124 +1,63 @@
-# Kucharze - Linux IPC Program
+# Symulacja Ucztujących Kucharzy (IPC System V)
 
-Program symulujący problem filozofów (kucharzy) używający System V IPC (semafory, kolejki komunikatów, pamięć dzielona).
+Ten projekt to implementacja klasycznego problemu współbieżności (wariacja problemu Ucztujących Filozofów) w języku C, wykorzystująca mechanizmy komunikacji międzyprocesowej (IPC) z rodziny System V w środowisku Linux.
 
-## Wymagania
+## 📝 Opis programu
 
-- Linux (Ubuntu) lub WSL na Windows
-- GCC compiler
-- Biblioteki systemowe Linux (sys/sem.h, sys/msg.h, sys/shm.h)
+Program symuluje grupę kucharzy, którzy naprzemiennie wykonują trzy czynności:
+1. **Myślą** (symulacja pracy własnej).
+2. **Są głodni** i próbują zdobyć sztućce (zasoby współdzielone), aby usiąść przy stole.
+3. **Są przy stole**, gdzie podejmują decyzję czy ugotować potrawę (Producent) czy ją zjeść (Konsument), w zależności od stanu stołu.
 
-## Kompilacja na Linux
+Celem programu jest demonstracja synchronizacji procesów oraz bezpiecznego zarządzania zasobami współdzielonymi w celu uniknięcia zakleszczeń (deadlocks) i wyścigów (race conditions).
+
+## 🛠️ Użyte technologie i mechanizmy
+
+W projekcie wykorzystano standard **C11** oraz biblioteki systemowe Unix/Linux. Główne mechanizmy IPC użyte w kodzie to:
+
+### 1. Semafory (Semaphores)
+* Służą do synchronizacji dostępu do "widelców" (zasobów krytycznych).
+* Każdy kucharz potrzebuje dwóch widelców, aby usiąść do stołu.
+* Dodatkowy semafor (binarny) może pełnić rolę "kelnera" lub ogranicznika liczby osób przy stole, aby zapobiec zakleszczeniom.
+
+### 2. Kolejki komunikatów (Message Queues)
+* Reprezentują fizyczną przestrzeń na stole.
+* Pojedynczy komunikat w kolejce to "porcja jedzenia" o określonej wadze.
+* Kucharze wysyłają komunikaty (`msgsnd` - gotowanie) lub je odbierają (`msgrcv` - jedzenie).
+
+### 3. Pamięć współdzielona (Shared Memory)
+* Przechowuje globalną zmienną `aktualna_waga_stolu`.
+* Pozwala wszystkim procesom (kucharzom) na bieżąco monitorować całkowite obciążenie stołu, co wpływa na decyzję o gotowaniu (nie można przekroczyć dopuszczalnego obciążenia).
+
+### 4. Procesy (Fork)
+* Funkcja `fork()` tworzy osobne procesy dla każdego kucharza, co pozwala na ich równoległe (współbieżne) działanie.
+
+## 🚀 Instrukcja uruchomienia
+
+Aby skompilować i uruchomić projekt, użyj załączonego pliku `Makefile`:
 
 ```bash
-make
-```
+# Kompilacja
+make kucharze
 
-Lub ręcznie:
-```bash
-gcc -Wall -Wextra -std=c11 -pedantic -o kucharze main.c
-```
-
-## Uruchomienie
-
-```bash
+# Uruchomienie
 ./kucharze
-```
 
-Zatrzymanie: `Ctrl+C`
+# Czyszczenie (opcjonalnie)
+make clean
 
-## Rozwijanie na Windows dla Linux
+## 🤖 Wykorzystanie Sztucznej Inteligencji (AI)
 
-### Opcja 1: WSL (Windows Subsystem for Linux) - **ZALECANE**
+W procesie tworzenia i debugowania tego projektu wykorzystano asystenta AI jako wsparcie techniczne. Zakres współpracy obejmował:
 
-1. **Zainstaluj WSL:**
-   ```powershell
-   wsl --install
-   ```
-   Lub w PowerShell jako administrator:
-   ```powershell
-   wsl --install -d Ubuntu
-   ```
+1.  **Analiza i naprawa błędów kompilacji:**
+    * Rozwiązanie problemu braku kompatybilności funkcji `usleep` ze standardem C11 poprzez dodanie flagi `_DEFAULT_SOURCE`.
+    * Korekta użycia nieistniejącej funkcji `ppid()` na poprawną funkcję systemową `getpid()` w celu zapewnienia unikalności procesów potomnych.
+    * Poprawa flagi `NOWAIT` na `IPC_NOWAIT` w funkcjach odbierających komunikaty.
 
-2. **Uruchom Ubuntu:**
-   ```powershell
-   wsl
-   ```
+2.  **Zrozumienie mechanizmów IPC:**
+    * Wyjaśnienie działania funkcji `msgctl` z flagą `IPC_RMID` w kontekście czyszczenia "martwych" kolejek komunikatów po poprzednich uruchomieniach programu.
+    * Analiza logiki synchronizacji między procesami (kucharzami) a zasobami (stołem i widelcami).
 
-3. **Zainstaluj narzędzia deweloperskie:**
-   ```bash
-   sudo apt update
-   sudo apt install build-essential
-   ```
-
-4. **Przejdź do projektu:**
-   ```bash
-   cd /mnt/c/Users/ninia/Repos/Kucharze
-   ```
-
-5. **Kompiluj i uruchamiaj:**
-   ```bash
-   make
-   ./kucharze
-   ```
-
-**Zalety WSL:**
-- Pełna kompatybilność z Linux
-- Dostęp do plików Windows przez `/mnt/c/`
-- Możliwość użycia VS Code z rozszerzeniem WSL
-- Wszystkie narzędzia Linux działają natywnie
-
-### Opcja 2: Docker
-
-1. **Zainstaluj Docker Desktop dla Windows**
-
-2. **Utwórz Dockerfile:**
-   ```dockerfile
-   FROM ubuntu:latest
-   RUN apt-get update && apt-get install -y build-essential
-   WORKDIR /app
-   COPY . .
-   CMD ["bash"]
-   ```
-
-3. **Uruchom kontener:**
-   ```bash
-   docker build -t kucharze-dev .
-   docker run -it -v ${PWD}:/app kucharze-dev
-   ```
-
-### Opcja 3: Maszyna wirtualna
-
-- Zainstaluj VirtualBox lub VMware
-- Zainstaluj Ubuntu jako VM
-- Udostępnij folder projektu
-
-### Opcja 4: Remote Linux Server
-
-- SSH do serwera Linux
-- SCP pliki projektu
-- Kompiluj i testuj zdalnie
-
-## Uwagi
-
-- Program używa System V IPC, które są dostępne tylko na Linux/Unix
-- Nie można skompilować ani uruchomić natywnie na Windows
-- WSL jest najprostszą opcją dla deweloperów Windows
-
-## Rozwiązywanie problemów
-
-**Błąd kompilacji: "kucharze.h: No such file":**
-- Zmień `#include "kucharze.h"` na `#include "main.h"` w main.c
-- Lub zmień nazwę pliku `main.h` na `kucharze.h`
-
-**Błąd: "Permission denied" przy uruchomieniu:**
-```bash
-chmod +x kucharze
-```
-
-**Błąd IPC: "Resource temporarily unavailable":**
-- Sprawdź czy poprzednie instancje nie pozostawiły zasobów IPC:
-```bash
-ipcs -a  # Wyświetl wszystkie IPC
-ipcrm -a # Usuń wszystkie IPC (ostrożnie!)
-```
+3.  **Refaktoryzacja kodu:**
+    * Dostosowanie nagłówków bibliotek do wymagań kompilatora GCC z flagami `-Wall -Wextra -pedantic`.
