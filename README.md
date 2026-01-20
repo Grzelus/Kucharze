@@ -45,19 +45,10 @@ make kucharze
 
 # Czyszczenie (opcjonalnie)
 make clean
+```
+## 🤖 Wsparcie AI
 
-## 🤖 Wykorzystanie Sztucznej Inteligencji (AI)
-
-W procesie tworzenia i debugowania tego projektu wykorzystano asystenta AI jako wsparcie techniczne. Zakres współpracy obejmował:
-
-1.  **Analiza i naprawa błędów kompilacji:**
-    * Rozwiązanie problemu braku kompatybilności funkcji `usleep` ze standardem C11 poprzez dodanie flagi `_DEFAULT_SOURCE`.
-    * Korekta użycia nieistniejącej funkcji `ppid()` na poprawną funkcję systemową `getpid()` w celu zapewnienia unikalności procesów potomnych.
-    * Poprawa flagi `NOWAIT` na `IPC_NOWAIT` w funkcjach odbierających komunikaty.
-
-2.  **Zrozumienie mechanizmów IPC:**
-    * Wyjaśnienie działania funkcji `msgctl` z flagą `IPC_RMID` w kontekście czyszczenia "martwych" kolejek komunikatów po poprzednich uruchomieniach programu.
-    * Analiza logiki synchronizacji między procesami (kucharzami) a zasobami (stołem i widelcami).
-
-3.  **Refaktoryzacja kodu:**
-    * Dostosowanie nagłówków bibliotek do wymagań kompilatora GCC z flagami `-Wall -Wextra -pedantic`.
+Projekt był konsultowany z asystentem AI (LLM) w celu optymalizacji kodu i eliminacji błędów systemowych. Sztuczna inteligencja została wykorzystana do:
+* **Debugowania:** Identyfikacja przyczyn błędów linkera i ostrzeżeń kompilatora (warnings) przy restrykcyjnych flagach `-std=c11`.
+* **Dokumentacji:** Generowanie wyjaśnień dotyczących działania funkcji z rodziny System V IPC (msgget, semop, shmat).
+* **Weryfikacji:** Sprawdzenie poprawności obsługi pamięci współdzielonej i semaforów w środowisku wieloprocesowym.
